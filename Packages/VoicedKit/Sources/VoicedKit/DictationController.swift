@@ -405,7 +405,7 @@ public final class DictationController {
         }
 
         var text = raw
-        var warning = transcription.isComplete ? nil : "xAI was slow to finish; the end of the dictation may be missing."
+        var warning: String?
         if dictation.cleansUp {
             phase = .cleaning
             do {
@@ -436,9 +436,13 @@ public final class DictationController {
             return
         }
         log.notice("#\(id): inserted chars=\(text.count), done \(self.milliseconds(since: released)) ms after release")
-        // The pill has room for one warning. Words that were never recorded come first: nothing
+        // The pill has room for one warning. Missing words come first because nothing
         // else on screen shows them missing, while a failed cleanup shows in the text itself.
-        if let warning = slowStart ?? warning {
+        if !transcription.isComplete {
+            post(.warning, slowStart == nil
+                ? "The end of the dictation may be missing."
+                : "The beginning and the end of the dictation may be missing.")
+        } else if let warning = slowStart ?? warning {
             post(.warning, warning)
         }
     }

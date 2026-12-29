@@ -221,10 +221,11 @@ import Testing
         }
     }
 
-    @Test func aDroppedConnectionSurfacesAsANetworkError() async throws {
+    @Test func aDropBeforeAnyWordsAreFinalIsANetworkError() async throws {
         let (session, connector) = makeSession()
         await session.start()
         connector.connection.serverSends(created)
+        connector.connection.serverSends(#"{"type": "transcript.partial", "text": "Still changing", "is_final": false}"#)
         connector.connection.serverFails(URLError(.networkConnectionLost))
 
         do {
@@ -236,6 +237,36 @@ import Testing
                 return
             }
         }
+    }
+
+    @Test @MainActor func aDropWhileSpeakingKeepsOnlyTheFinalizedWords() async throws {
+        let (session, connector) = makeSession()
+        let connection = connector.connection
+        await session.start()
+        connection.serverSends(created)
+        connection.serverSends(#"{"type": "transcript.partial", "text": "First part.", "is_final": true, "start": 0, "duration": 2}"#)
+        connection.serverSends(#"{"type": "transcript.partial", "text": "Still changing", "is_final": false, "start": 2, "duration": 1}"#)
+        connection.serverFails(URLError(.networkConnectionLost), handshakeStatus: 101)
+        try await waitUntil { connection.isClosed }
+
+        let result = try await session.finish()
+        #expect(result == TranscriptionResult(text: "First part.", isComplete: false))
+    }
+
+    @Test @MainActor func aDropWhileWaitingForDoneKeepsTheFinalizedWords() async throws {
+        let (session, connector) = makeSession(timeout: .seconds(30))
+        let connection = connector.connection
+        await session.start()
+        connection.serverSends(created)
+
+        let result = Task { try await session.finish() }
+        try await waitUntil { connection.sent.contains(audioDone) }
+        connection.serverSends(#"{"type": "transcript.partial", "text": "Last part.", "is_final": true, "start": 0, "duration": 2}"#)
+        connection.serverFails(URLError(.networkConnectionLost))
+        try await waitUntil { connection.isClosed }
+
+        let transcription = try await result.value
+        #expect(transcription == TranscriptionResult(text: "Last part.", isComplete: false))
     }
 
     @Test func aServerErrorEventFailsTheSession() async throws {

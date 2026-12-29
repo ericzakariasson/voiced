@@ -845,6 +845,33 @@ private final class Harness {
         #expect(harness.controller.notice?.message.contains("may be missing") == true)
     }
 
+    @Test func aFailedCleanupDoesNotHideThatTheEndMayBeMissing() async throws {
+        let harness = Harness(
+            transcript: .result(.init(text: "um hello world", isComplete: false)),
+            cleaned: .failure(.network(description: "Offline"))
+        )
+        try await harness.dictate()
+
+        #expect(harness.cleanersMade == 1)
+        #expect(harness.inserter.inserted == ["um hello world"])
+        #expect(harness.controller.notice?.kind == .warning)
+        #expect(harness.controller.notice?.message == "The end of the dictation may be missing.")
+    }
+
+    @Test func aSlowStartAndAnIncompleteTranscriptWarnAboutBothEnds() async throws {
+        let harness = Harness(transcript: .result(.init(text: "um hello world", isComplete: false)))
+        harness.capture.holdsStart = true
+        harness.controller.begin()
+        harness.clock.advance(by: .seconds(2))
+        try await waitUntil { harness.controller.microphone == .startingSlowly }
+        harness.capture.engineStarts()
+        try await waitUntil { harness.controller.isListening }
+        harness.controller.end()
+        try await waitUntil { harness.controller.phase == .idle }
+
+        #expect(harness.controller.notice?.message == "The beginning and the end of the dictation may be missing.")
+    }
+
     @Test func aTranscriptionFailureIsReportedAndNothingIsInserted() async throws {
         let harness = Harness(transcript: .failure(.invalidAPIKey))
 

@@ -4,7 +4,7 @@ private let log = VoicedLog.transcription
 
 public struct TranscriptionResult: Equatable, Sendable {
     public var text: String
-    /// `false` when the server did not confirm the end of the stream in time, so the tail may be missing.
+    /// `false` when the server did not confirm the end of the stream, so the tail may be missing.
     public var isComplete: Bool
 
     public init(text: String, isComplete: Bool) {
@@ -214,7 +214,7 @@ public actor StreamingTranscriptionSession: TranscriptionSession {
         case let status? where status >= 500:
             complete(.failure(XAIError.server(status: status, message: nil)))
         default:
-            complete(.failure(XAIError.network(description: error.localizedDescription)))
+            keepFinalizedText(assembler.text, or: .network(description: error.localizedDescription))
         }
     }
 
@@ -222,8 +222,12 @@ public actor StreamingTranscriptionSession: TranscriptionSession {
         guard outcome == nil else { return }
         let text = assembler.text
         log.error("no transcript.done within the time limit; partials=\(self.partialCount) finals=\(self.finalCount) chars so far=\(text.count)")
+        keepFinalizedText(text, or: .timedOut)
+    }
+
+    private func keepFinalizedText(_ text: String, or error: XAIError) {
         if text.isEmpty {
-            complete(.failure(XAIError.timedOut))
+            complete(.failure(error))
         } else {
             complete(.success(TranscriptionResult(text: text, isComplete: false)))
         }

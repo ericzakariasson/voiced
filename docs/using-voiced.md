@@ -4,8 +4,8 @@ What Voiced does, what it leaves out, and how to use it. To build it, see [Build
 
 ## What v1 does
 
-- **The dictation loop.** Hold **Right ⌥ (Option)**, speak, release. The text is pasted into the focused app, usually a second or two after you let go.
-- **Cleanup.** Punctuation, capitalization and paragraphs are fixed, and filler words and false starts are removed. Your wording, meaning and language are left alone. If the cleanup step fails, Voiced pastes the raw transcript and says so. Cleanup can be switched off.
+- **The dictation loop.** Hold **Right ⌥ (Option)**, speak, release. The text is pasted into the focused app, usually a second or two after you let go. If the connection drops, or the last words do not arrive in time, Voiced pastes the words that are already final and warns that the end may be missing.
+- **Cleanup.** Punctuation, capitalization and paragraphs are fixed, and filler words and false starts are removed. Your wording, meaning and language are left alone. If the cleanup step fails, Voiced pastes the raw transcript and says so, unless it has to warn that words may be missing. Cleanup can be switched off.
 - **A pill that shows what is happening.** Bars that follow your voice and a clock while it records, then Transcribing… and Polishing…. It is dark glass with white marks, whether your Mac is in the light or the dark appearance. If the microphone is slow to start, the pill says Starting Microphone… until audio arrives, and the dictation ends with a warning that its beginning may be missing. It can stay at a fixed place, which you choose by dragging it, or sit next to the text you are dictating into.
 - **Setup and settings.** A setup window for the two permissions and the key; Settings for the hotkey, the key, the pill, cleanup and the menu bar icon.
 
